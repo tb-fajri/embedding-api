@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from pydantic import BaseModel
 from sentence_transformers import SentenceTransformer
+from vllm import LLM, SamplingParams
 import torch
 import os
 
@@ -8,29 +9,38 @@ import os
 # 🔧 KONFIGURASI
 # ======================================
 LOCAL_MODEL_PATH = "/var/www/embedding-api/models/embeddinggemma-300M"
+AGENT_MODEL_ID = "google/gemma-2b-it"
 FALLBACK_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 
 # ======================================
-# 🧠 LOAD MODEL
+# 🧠 LOAD MODEL EMBEDDING
 # ======================================
 device = "cuda" if torch.cuda.is_available() else "cpu"
-print(f"🚀 Loading local model from: {LOCAL_MODEL_PATH}")
+print(f"🚀 Loading local embedding model from: {LOCAL_MODEL_PATH}")
 
 try:
-    model = SentenceTransformer(LOCAL_MODEL_PATH, device=device)
+    embed_model = SentenceTransformer(LOCAL_MODEL_PATH, device=device)
     print("✅ Local EmbeddingGemma loaded successfully!")
 except Exception as e:
     print(f"⚠️ Gagal load model lokal: {e}")
     print(f"🔁 Fallback ke model publik: {FALLBACK_MODEL}")
-    model = SentenceTransformer(FALLBACK_MODEL, device=device)
+    embed_model = SentenceTransformer(FALLBACK_MODEL, device=device)
+
+# ======================================
+# 🧠 LOAD MODEL vLLM (AGENT)
+# ======================================
+print(f"🚀 Loading vLLM model: {AGENT_MODEL_ID}")
+llm = LLM(model=AGENT_MODEL_ID)
+sampling_params = SamplingParams(temperature=0.7, max_tokens=512)
+print("✅ vLLM (Gemma-2B-it) loaded successfully!")
 
 # ======================================
 # ⚡ FASTAPI APP
 # ======================================
 app = FastAPI(
-    title="EmbeddingGemma Local API",
-    description="API untuk menghasilkan embedding dari model EmbeddingGemma lokal",
-    version="1.0.0",
+    title="Gemma Local API (Embedding + Agent)",
+    description="API untuk menghasilkan embedding & respons AI lokal via Gemma 2B-it",
+    version="2.0.0",
 )
 
 # ======================================
@@ -45,13 +55,24 @@ class EmbeddingResponse(BaseModel):
     dim: int
     model: str
 
+class AgentRequest(BaseModel):
+    prompt: str
+
+class AgentResponse(BaseModel):
+    prompt: str
+    response: str
+    model: str
+
 # ======================================
 # 🌐 ROUTES
 # ======================================
 @app.get("/")
 def root():
-    return {"message": "EmbeddingGemma Local API aktif 🔥"}
+    return {"message": "🔥 Gemma Local API aktif — embedding & vLLM siap"}
 
+# --------------------------------------
+# 🔹 ENDPOINT 1: Embedding
+# --------------------------------------
 @app.post("/embed", response_model=EmbeddingResponse)
 def embed_text(req: DiagnosaRequest):
     text = req.diagnosa_kerja.strip()
@@ -59,11 +80,29 @@ def embed_text(req: DiagnosaRequest):
         return {"error": "diagnosa_kerja tidak boleh kosong"}
 
     with torch.no_grad():
-        embedding = model.encode([text], normalize_embeddings=True)[0].tolist()
+        embedding = embed_model.encode([text], normalize_embeddings=True)[0].tolist()
 
     return {
         "text": text,
         "embedding": embedding,
         "dim": len(embedding),
         "model": LOCAL_MODEL_PATH,
+    }
+
+# --------------------------------------
+# 🔹 ENDPOINT 2: vLLM Agent (Gemma 2B)
+# --------------------------------------
+@app.post("/agent/respond", response_model=AgentResponse)
+def agent_respond(req: AgentRequest):
+    prompt = req.prompt.strip()
+    if not prompt:
+        return {"error": "prompt tidak boleh kosong"}
+
+    outputs = llm.generate([prompt], sampling_params)
+    response_text = outputs[0].outputs[0].text
+
+    return {
+        "prompt": prompt,
+        "response": response_text.strip(),
+        "model": AGENT_MODEL_ID,
     }
