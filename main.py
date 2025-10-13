@@ -9,7 +9,7 @@ import os
 # 🔧 KONFIGURASI
 # ======================================
 LOCAL_EMBED_PATH  = "/var/www/embedding-api/models/embeddinggemma-300M"
-LOCAL_AGENT_PATH  = "/var/www/embedding-api/models/gemma-2b-it"
+LOCAL_AGENT_PATH  = "/var/www/embedding-api/models/gemma-3-270m-it"
 FALLBACK_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 
 # ======================================

@@ -65,8 +65,8 @@ huggingface-cli download google/embeddinggemma-300M \
   --local-dir ./models/embeddinggemma-300M \
   --token hf_xxxxxxxxxxxxxxxxxx
 
-huggingface-cli download google/gemma-2b-it \
-  --local-dir ./models/gemma-2b-it
+huggingface-cli download google/gemma-3-270m-it \
+  --local-dir ./models/gemma-3-270m-it
 
 
 
