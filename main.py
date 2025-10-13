@@ -8,18 +8,18 @@ import os
 # ======================================
 # 🔧 KONFIGURASI
 # ======================================
-LOCAL_MODEL_PATH = "/var/www/embedding-api/models/embeddinggemma-300M"
-AGENT_MODEL_ID = "google/gemma-2b-it"
+LOCAL_EMBED_PATH  = "/var/www/embedding-api/models/embeddinggemma-300M"
+LOCAL_AGENT_PATH  = "/var/www/embedding-api/models/gemma-2b-it"
 FALLBACK_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 
 # ======================================
 # 🧠 LOAD MODEL EMBEDDING
 # ======================================
 device = "cuda" if torch.cuda.is_available() else "cpu"
-print(f"🚀 Loading local embedding model from: {LOCAL_MODEL_PATH}")
+print(f"🚀 Loading local embedding model from: {LOCAL_EMBED_PATH }")
 
 try:
-    embed_model = SentenceTransformer(LOCAL_MODEL_PATH, device=device)
+    embed_model = SentenceTransformer(LOCAL_EMBED_PATH , device=device)
     print("✅ Local EmbeddingGemma loaded successfully!")
 except Exception as e:
     print(f"⚠️ Gagal load model lokal: {e}")
@@ -29,8 +29,8 @@ except Exception as e:
 # ======================================
 # 🧠 LOAD MODEL vLLM (AGENT)
 # ======================================
-print(f"🚀 Loading vLLM model: {AGENT_MODEL_ID}")
-llm = LLM(model=AGENT_MODEL_ID)
+print(f"🚀 Loading vLLM model: {LOCAL_AGENT_PATH }")
+llm = LLM(model=LOCAL_AGENT_PATH )
 sampling_params = SamplingParams(temperature=0.7, max_tokens=512)
 print("✅ vLLM (Gemma-2B-it) loaded successfully!")
 
@@ -86,7 +86,7 @@ def embed_text(req: DiagnosaRequest):
         "text": text,
         "embedding": embedding,
         "dim": len(embedding),
-        "model": LOCAL_MODEL_PATH,
+        "model": LOCAL_EMBED_PATH ,
     }
 
 # --------------------------------------
@@ -104,5 +104,5 @@ def agent_respond(req: AgentRequest):
     return {
         "prompt": prompt,
         "response": response_text.strip(),
-        "model": AGENT_MODEL_ID,
+        "model": LOCAL_AGENT_PATH ,
     }
