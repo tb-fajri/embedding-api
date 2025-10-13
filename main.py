@@ -8,8 +8,8 @@ import os
 # ======================================
 # 🔧 KONFIGURASI
 # ======================================
-LOCAL_EMBED_PATH  = "/var/www/embedding-api/models/embeddinggemma-300M"
-LOCAL_AGENT_PATH  = "/var/www/embedding-api/models/gemma-3-270m-it"
+LOCAL_EMBED_PATH  = "/mnt/hdd250/models/embeddinggemma-300M"
+LOCAL_AGENT_PATH  = "/mnt/hdd250/models/gemma-3-270m-it"
 FALLBACK_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 
 # ======================================
@@ -32,14 +32,14 @@ except Exception as e:
 print(f"🚀 Loading vLLM model: {LOCAL_AGENT_PATH }")
 llm = LLM(model=LOCAL_AGENT_PATH )
 sampling_params = SamplingParams(temperature=0.7, max_tokens=512)
-print("✅ vLLM (Gemma-2B-it) loaded successfully!")
+print("✅ vLLM (Gemma-3-270-it) loaded successfully!")
 
 # ======================================
 # ⚡ FASTAPI APP
 # ======================================
 app = FastAPI(
     title="Gemma Local API (Embedding + Agent)",
-    description="API untuk menghasilkan embedding & respons AI lokal via Gemma 2B-it",
+    description="API untuk menghasilkan embedding & respons AI lokal via Gemma-3-270-it",
     version="2.0.0",
 )
 
@@ -90,7 +90,7 @@ def embed_text(req: DiagnosaRequest):
     }
 
 # --------------------------------------
-# 🔹 ENDPOINT 2: vLLM Agent (Gemma 2B)
+# 🔹 ENDPOINT 2: vLLM Agent (Gemma 3 270m-it)
 # --------------------------------------
 @app.post("/agent/respond", response_model=AgentResponse)
 def agent_respond(req: AgentRequest):
